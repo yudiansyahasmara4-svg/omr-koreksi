@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Koreksi Lembar Jawab Otomatis</title>
+<meta name="claude:search" content="Prototipe aplikasi OMR untuk guru. Membuat lembar jawab pilihan ganda 40 soal A-D, kop madrasah yang bisa diedit, ruang uraian, dan penanda sudut, lalu memindai foto atau hasil scanner dan menilainya otomatis terhadap kunci jawaban. Mirip ZipGrade."/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eceff3;--card:#fff;--ink:#101826;--mut:#5b6678;--acc:#2257d6;--ok:#15803d;--bad:#b91c1c;--line:#cfd6e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131b;--card:#171e2a;--ink:#e8edf5;--mut:#9aa6b8;--acc:#7aa2ff;--ok:#4ade80;--bad:#f87171;--line:#2b3547}}
+:root[data-theme="dark"]{--bg:#0e131b;--card:#171e2a;--ink:#e8edf5;--mut:#9aa6b8;--acc:#7aa2ff;--ok:#4ade80;--bad:#f87171;--line:#2b3547}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:8px 0 4px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 10px;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+canvas{max-width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:4px;background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:4px}
+input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button,.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt,.btn.alt{background:transparent;color:var(--acc)}
+:root:not([data-theme="light"]) button,:root:not([data-theme="light"]) .btn{color:#0b1220}
+:root:not([data-theme="light"]) .alt{color:var(--acc)!important}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{font-weight:600;margin:8px 0}.msg.e{color:var(--bad)}
+.score{font-size:2.2rem;font-weight:700;line-height:1}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px}
+.chips span{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:.85rem;text-align:center}
+.chips .ok{border-color:var(--ok);color:var(--ok)}.chips .bad{border-color:var(--bad);color:var(--bad)}
+input[type=file]{display:none}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}.g input,.g select{width:100%;box-sizing:border-box}
+@media print{body>*:not(main),h1,main>p,section:not(#sheet){display:none!important}#sheet{border:0;padding:0;margin:0}#sheet>*:not(canvas){display:none}#sheet canvas{width:100%;border:0}}
+</style></head><body><main>
+<h1>Koreksi lembar jawab otomatis</h1>
+<p>Untuk MIN 5 Sukabumi: 40 soal pilihan ganda A–D plus ruang uraian yang diperiksa manual. Atur kop, cetak lembar jawab, siswa menghitamkan bulatan, lalu foto atau scan untuk dinilai.</p>
+
+<section><h2>1. Kop dan identitas ujian</h2>
+<p>Pilih kategori ujian atau ketik sendiri. Lembar jawab di bawah langsung ikut berubah dan tersimpan di perangkat ini.</p>
+<div class="g">
+<label>Kategori ujian<select id="kat"><option value="">Kustom (ketik sendiri)</option><option value="PENILAIAN HARIAN">Penilaian Harian</option><option value="PENILAIAN TENGAH SEMESTER">Penilaian Tengah Semester</option><option value="PENILAIAN AKHIR SEMESTER" selected>Penilaian Akhir Semester</option><option value="PENILAIAN AKHIR TAHUN">Penilaian Akhir Tahun</option><option value="ASESMEN MADRASAH">Asesmen Madrasah</option><option value="TRY OUT">Try Out</option><option value="ULANGAN HARIAN">Ulangan Harian</option></select></label>
+<label>Judul ujian<input type="text" id="judul" value="PENILAIAN AKHIR SEMESTER"></label>
+<label>Baris 1 kop<input type="text" id="k1" value="KEMENTERIAN AGAMA REPUBLIK INDONESIA"></label>
+<label>Nama madrasah<input type="text" id="k2" value="MADRASAH IBTIDAIYAH NEGERI 5 SUKABUMI"></label>
+<label>Alamat<input type="text" id="k3" value="Sukabumi, Jawa Barat"></label>
+<label>Mata pelajaran<input type="text" id="mapel" placeholder="mis. Matematika"></label>
+<label>Kelas<input type="text" id="kelas" placeholder="mis. VI"></label>
+<label>Tahun pelajaran<input type="text" id="tp" value="2026/2027"></label>
+<label>Hari / tanggal / waktu (opsional)<input type="text" id="hari"></label>
+</div>
+<div class="row"><label class="btn alt" for="logo" tabindex="0">Unggah logo</label><button class="alt" id="nologo">Hapus logo</button></div>
+<input type="file" id="logo" accept="image/*"></section>
+
+<section id="sheet"><h2>2. Lembar jawab</h2>
+<p>Untuk mencetak, gunakan Export → PDF pada halaman artefak ini. Cetak di kertas A4 tanpa skala (100%).</p>
+<canvas id="sh"></canvas></section>
+
+<section><h2>3. Kunci jawaban</h2>
+<div class="row">
+<label>Kunci (40 huruf, A–D)<input type="text" id="key" maxlength="40" placeholder="ABCDABCDABCD..." autocapitalize="characters"></label>
+<label>Ambang terisi (%)<input type="number" id="thr" value="45" min="15" max="90" style="width:90px"></label>
+</div></section>
+
+<section><h2>4. Pindai jawaban</h2>
+<div class="row">
+<label class="btn" for="cam" tabindex="0">Foto dengan kamera</label>
+<label class="btn alt" for="file" tabindex="0">Pilih gambar / hasil scanner</label>
+<button class="alt" id="demo">Coba dengan lembar simulasi</button>
+</div>
+<input type="file" id="cam" accept="image/*" capture="environment"><input type="file" id="file" accept="image/*">
+<div id="msg" class="msg"></div>
+<canvas id="out" hidden></canvas>
+<div id="res"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const W=595,H=842,N=40,M=[[40,40],[555,40],[555,802],[40,802]];
+const bc=(q,j)=>[70+((q/10)|0)*122+j*24,225+(q%10)*27];
+
+function drawSheet(c,s,fill){
+  const x=c.getContext('2d');c.width=W*s;c.height=H*s;x.setTransform(s,0,0,s,0,0);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#111';x.strokeStyle='#111';
+  M.forEach(([a,b])=>x.fillRect(a-15,b-15,30,30));
+  kop(x);
+  x.font='13px sans-serif';x.textAlign='left';
+  if(0)x.fillText('Nama : ..............................................    Kelas : ........    Tanggal : ............',70,118);
+  x.textAlign='center';x.font='bold 13px sans-serif';
+  for(let c2=0;c2<4;c2++)for(let j=0;j<4;j++)x.fillText('ABCD'[j],bc(c2*10,j)[0],206);
+  for(let q=0;q<N;q++){
+    const [bx,by]=bc(q,0);x.textAlign='right';x.font='13px sans-serif';x.fillText(q+1,bx-14,by+4);
+    for(let j=0;j<4;j++){const [px,py]=bc(q,j);x.lineWidth=1.2;x.beginPath();x.arc(px,py,9,0,7);x.stroke();
+      if(fill&&fill(q,j)){x.fillStyle='#2a2a2a';x.beginPath();x.arc(px,py,7.8,0,7);x.fill();x.fillStyle='#111'}}
+  }
+}
+let logo=null;
+const F=['k1','k2','k3','judul','mapel','kelas','tp','hari'];
+const val=id=>$(id).value.trim();
+function kop(x){
+  x.textAlign='center';x.fillStyle='#111';x.strokeStyle='#111';
+  if(logo){const r=Math.min(56/logo.width,56/logo.height);x.drawImage(logo,72,62,logo.width*r,logo.height*r);}
+  x.font='11px sans-serif';x.fillText(val('k1'),W/2,72);
+  x.font='bold 16px sans-serif';x.fillText(val('k2'),W/2,90);
+  x.font='10px sans-serif';x.fillText(val('k3'),W/2,104);
+  x.lineWidth=2;x.beginPath();x.moveTo(70,112);x.lineTo(525,112);x.stroke();
+  x.lineWidth=.6;x.beginPath();x.moveTo(70,115);x.lineTo(525,115);x.stroke();
+  x.font='bold 14px sans-serif';x.fillText(val('judul'),W/2,135);
+  x.font='10.5px sans-serif';
+  const s1=[val('mapel')&&'Mata Pelajaran: '+val('mapel'),val('kelas')&&'Kelas: '+val('kelas'),val('tp')&&'Tahun Pelajaran '+val('tp')].filter(Boolean).join('   |   ');
+  x.fillText(s1,W/2,151);if(val('hari'))x.fillText(val('hari'),W/2,165);
+  x.textAlign='left';x.font='12px sans-serif';
+  x.fillText('Nama : ........................................................   No. Absen / Peserta : ................',70,186);
+  x.font='bold 12px sans-serif';
+  x.fillText('Skor PG : ........     Skor Uraian : ........     Nilai Akhir : ........   (diisi guru)',70,492);
+  x.font='bold 13px sans-serif';x.fillText('B. URAIAN (jawab di bawah ini, diperiksa manual)',70,520);
+  x.strokeStyle='#999';x.lineWidth=.6;
+  for(let y=545;y<=785;y+=24){x.beginPath();x.moveTo(70,y);x.lineTo(525,y);x.stroke();}
+  x.strokeStyle='#111';
+}
+const redraw=()=>{
+  try{localStorage.setItem('kop',JSON.stringify(Object.fromEntries(F.map(i=>[i,$(i).value]))));}catch(e){}
+  drawSheet($('sh'),2);
+};
+try{const sv=JSON.parse(localStorage.getItem('kop')||'null');if(sv)F.forEach(i=>{if(sv[i]!=null)$(i).value=sv[i];});}catch(e){}
+F.forEach(i=>$(i).oninput=redraw);
+$('kat').onchange=()=>{if($('kat').value){$('judul').value=$('kat').value;redraw();}};
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{logo=im;redraw();};im.src=URL.createObjectURL(f);e.target.value='';};
+$('nologo').onclick=()=>{logo=null;redraw();};
+redraw();
+
+function homog(s,d){
+  const A=[];
+  for(let i=0;i<4;i++){const[x,y]=s[i],[u,v]=d[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]);}
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k];}
+  }
+  return A.map((r,i)=>r[8]/r[i]);
+}
+
+function scan(src){
+  const sw=src.width||src.naturalWidth,sh=src.height||src.naturalHeight;
+  const k=Math.min(1,1200/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k);
+  const cv=$('out');cv.hidden=false;cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(src,0,0,w,h);
+  const d=cx.getImageData(0,0,w,h).data,n=w*h,g=new Uint8Array(n),hist=new Array(256).fill(0);
+  for(let i=0;i<n;i++){const v=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000|0;g[i]=v;hist[v]++;}
+  // ambang Otsu
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sB=0,wB=0,best=0,t=128;
+  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];
+    const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;t=i;}}
+  const bin=new Uint8Array(n);for(let i=0;i<n;i++)bin[i]=g[i]<=t?1:0;
+  // cari penanda sudut: komponen hitam berbentuk persegi padat
+  const seen=new Uint8Array(n),st=new Int32Array(n),cand=[];
+  for(let s0=0;s0<n;s0++){
+    if(!bin[s0]||seen[s0])continue;
+    let sp=0,a=0,x0=w,x1=0,y0=h,y1=0,sx=0,sy=0;st[sp++]=s0;seen[s0]=1;
+    while(sp){
+      const p=st[--sp],px=p%w,py=(p/w)|0;a++;sx+=px;sy+=py;
+      if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+      if(px>0&&bin[p-1]&&!seen[p-1]){seen[p-1]=1;st[sp++]=p-1;}
+      if(px<w-1&&bin[p+1]&&!seen[p+1]){seen[p+1]=1;st[sp++]=p+1;}
+      if(py>0&&bin[p-w]&&!seen[p-w]){seen[p-w]=1;st[sp++]=p-w;}
+      if(py<h-1&&bin[p+w]&&!seen[p+w]){seen[p+w]=1;st[sp++]=p+w;}
+    }
+    const bw=x1-x0+1,bh=y1-y0+1;
+    if(a>n*0.0004&&a<n*0.02&&a/(bw*bh)>0.7&&bw/bh>0.6&&bw/bh<1.6)cand.push({a,x:sx/a,y:sy/a});
+  }
+  const quad=[c=>c.x<w/2&&c.y<h/2,c=>c.x>=w/2&&c.y<h/2,c=>c.x>=w/2&&c.y>=h/2,c=>c.x<w/2&&c.y>=h/2];
+  const cor=[[0,0],[w,0],[w,h],[0,h]];
+  const pts=quad.map((f,i)=>cand.filter(f).sort((p,q)=>Math.hypot(p.x-cor[i][0],p.y-cor[i][1])-Math.hypot(q.x-cor[i][0],q.y-cor[i][1]))[0]);
+  const msg=$('msg');
+  if(pts.some(p=>!p)){msg.className='msg e';msg.textContent='Keempat kotak hitam di sudut kertas belum terdeteksi. Pastikan seluruh kertas terlihat, pencahayaan merata, dan foto tidak buram.';$('res').innerHTML='';return;}
+  msg.className='msg';msg.textContent='';
+  const Hm=homog(M,pts.map(p=>[p.x,p.y]));
+  const map=(x,y)=>{const z=Hm[6]*x+Hm[7]*y+1;return[(Hm[0]*x+Hm[1]*y+Hm[2])/z,(Hm[3]*x+Hm[4]*y+Hm[5])/z];};
+  const thr=(+$('thr').value||45)/100;
+  const ans=[];
+  for(let q=0;q<N;q++){
+    const f=[];
+    for(let j=0;j<4;j++){
+      const [bx,by]=bc(q,j);let c=0,dk=0;
+      for(let dy=-5;dy<=5;dy+=2)for(let dx=-5;dx<=5;dx+=2){
+        if(dx*dx+dy*dy>30)continue;
+        const [u,v]=map(bx+dx,by+dy),iu=Math.round(u),iv=Math.round(v);
+        if(iu<0||iv<0||iu>=w||iv>=h)continue;c++;dk+=bin[iv*w+iu];
+      }
+      f.push(c&&dk/c>thr);
+    }
+    const on=f.reduce((s,v,j)=>v?s.concat(j):s,[]);
+    ans.push(on.length===0?'-':on.length>1?'*':'ABCD'[on[0]]);
+  }
+  const key=$('key').value.toUpperCase().replace(/[^A-D]/g,'');
+  const sc=Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y)/515;
+  cx.lineWidth=Math.max(2,3*sc);
+  let benar=0,total=0,chips='';
+  for(let q=0;q<N;q++){
+    const kk=key[q],a=ans[q],has=!!kk;let cls='';
+    if(has){total++;if(a===kk){benar++;cls='ok';}else cls='bad';}
+    if(a!=='-'&&a!=='*'){
+      const j='ABCD'.indexOf(a),[u,v]=map(...bc(q,j));
+      cx.strokeStyle=has?(cls==='ok'?'#16a34a':'#dc2626'):'#2563eb';
+      cx.beginPath();cx.arc(u,v,13*sc,0,7);cx.stroke();
+    }
+    if(has&&cls==='bad'){const [u,v]=map(...bc(q,'ABCD'.indexOf(kk)));
+      cx.strokeStyle='#16a34a';cx.setLineDash([4,3]);cx.beginPath();cx.arc(u,v,13*sc,0,7);cx.stroke();cx.setLineDash([]);}
+    chips+=`<span class="${cls}">${q+1}: ${a==='*'?'ganda':a==='-'?'kosong':a}</span>`;
+  }
+  let head=total?`<div class="score">${Math.round(benar/total*100)}</div><p>Benar ${benar} dari ${total} soal.</p>`
+    :`<p>Isi kunci jawaban di bagian 2, lalu pindai lagi untuk melihat nilai.</p>`;
+  $('res').innerHTML=head+`<div class="chips">${chips}</div><p style="margin-top:10px">Lingkaran hijau berarti benar, merah berarti salah, putus-putus hijau menunjukkan kunci yang benar. Soal kosong atau ganda dihitung salah.</p>`;
+}
+
+function loadFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image();im.onload=()=>scan(im);
+  im.onerror=()=>{$('msg').className='msg e';$('msg').textContent='Gambar tidak bisa dibaca. Coba format JPG atau PNG.';};
+  im.src=URL.createObjectURL(f);e.target.value='';
+}
+$('cam').onchange=loadFile;$('file').onchange=loadFile;
+document.querySelectorAll('label.btn').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(l.htmlFor).click();}});
+
+$('demo').onclick=()=>{
+  const key=$('key').value.toUpperCase().replace(/[^A-D]/g,'');
+  const pick=q=>q%4===1?('ABCD'.indexOf(key[q]||'A')+1)%4:'ABCD'.indexOf(key[q]||'ABCD'[q%4]);
+  const off=document.createElement('canvas');
+  drawSheet(off,1.5,(q,j)=>q===3?false:q===7?(j===1||j===2):j===pick(q));
+  const big=document.createElement('canvas');big.width=1100;big.height=1400;
+  const x=big.getContext('2d');x.fillStyle='#7d8088';x.fillRect(0,0,1100,1400);
+  x.translate(550,700);x.rotate(0.06);x.drawImage(off,-off.width/2,-off.height/2);
+  scan(big);
+};
+</script></body></html>
