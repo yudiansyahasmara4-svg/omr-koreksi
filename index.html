@@ -50,7 +50,8 @@ input[type=file]{display:none}.g{display:grid;grid-template-columns:repeat(auto-
 <input type="file" id="logo" accept="image/*"></section>
 
 <section id="sheet"><h2>2. Lembar jawab</h2>
-<p>Untuk mencetak, gunakan Export → PDF pada halaman artefak ini. Cetak di kertas A4 tanpa skala (100%).</p>
+<div class="row"><button id="pdf">Unduh PDF lembar jawab</button></div>
+<p>Cetak PDF di kertas A4 dengan skala 100% (jangan pilih “fit to page”) agar posisi bulatan tetap akurat.</p>
 <canvas id="sh"></canvas></section>
 
 <section><h2>3. Kunci jawaban</h2>
@@ -123,6 +124,30 @@ F.forEach(i=>$(i).oninput=redraw);
 $('kat').onchange=()=>{if($('kat').value){$('judul').value=$('kat').value;redraw();}};
 $('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{logo=im;redraw();};im.src=URL.createObjectURL(f);e.target.value='';};
 $('nologo').onclick=()=>{logo=null;redraw();};
+function makePdf(jpg,pw,ph){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const add=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length;};
+  add('%PDF-1.4\n');
+  off[1]=len;add('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');
+  off[2]=len;add('2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');
+  off[3]=len;add('3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>\nendobj\n');
+  off[4]=len;add(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${pw}/Height ${ph}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);add(jpg);add('\nendstream\nendobj\n');
+  const cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+  off[5]=len;add(`5 0 obj\n<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);
+  const xr=len;let t='xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++)t+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  add(t+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+$('pdf').onclick=()=>{
+  const c=document.createElement('canvas');drawSheet(c,4);
+  const bin=atob(c.toDataURL('image/jpeg',0.95).split(',')[1]),b=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(makePdf(b,c.width,c.height));
+  a.download='Lembar-Jawab-'+(val('judul')||'OMR').replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
+  document.body.appendChild(a);a.click();a.remove();
+};
 redraw();
 
 function homog(s,d){
