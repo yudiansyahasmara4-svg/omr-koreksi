@@ -107,11 +107,11 @@ function kop(x){
   x.fillText(s1,W/2,151);if(val('hari'))x.fillText(val('hari'),W/2,165);
   x.textAlign='left';x.font='12px sans-serif';
   x.fillText('Nama : ........................................................   No. Absen / Peserta : ................',70,186);
-  x.font='bold 12px sans-serif';
-  x.fillText('Skor PG : ........     Skor Uraian : ........     Nilai Akhir : ........   (diisi guru)',70,492);
+  x.font='bold 11px sans-serif';x.lineWidth=1;
+  [['Skor PG',70],['Skor Uraian',226],['Nilai Akhir',382]].forEach(([t,px])=>{x.strokeRect(px,752,143,34);x.fillText(t,px+6,765);});
   x.font='bold 13px sans-serif';x.fillText('B. URAIAN (jawab di bawah ini, diperiksa manual)',70,520);
   x.strokeStyle='#999';x.lineWidth=.6;
-  for(let y=545;y<=785;y+=24){x.beginPath();x.moveTo(70,y);x.lineTo(525,y);x.stroke();}
+  for(let y=545;y<=737;y+=24){x.beginPath();x.moveTo(70,y);x.lineTo(525,y);x.stroke();}
   x.strokeStyle='#111';
 }
 const redraw=()=>{
